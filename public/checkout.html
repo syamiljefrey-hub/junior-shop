@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Junior's Shop — Checkout</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">Junior's Shop</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="products.html">Product</a>
+      <a class="cart-link" href="cart.html">🛒 <span class="badge" id="cart-badge">0</span></a>
+    </div>
+  </nav>
+
+  <main>
+    <div class="info-card">
+      <h2 class="section-title" style="color:var(--primary-dark);">✓ Order Confirmation</h2>
+      <p>Order ID: <strong id="order-id"></strong></p>
+    </div>
+
+    <div class="cart-layout">
+      <div class="info-card">
+        <h3 style="margin-bottom:0.75rem;">Delivery Details</h3>
+        <input type="text" id="cust-name" placeholder="Full Name" />
+        <input type="text" id="cust-phone" placeholder="Phone Number" />
+        <textarea id="cust-address" rows="3" placeholder="Delivery Address or Campus Pickup Spot"></textarea>
+
+        <h3 style="margin:0.75rem 0;">Payment Method</h3>
+        <label class="payment-option"><input type="radio" name="payment" value="DuitNow QR / eWallet" checked /> DuitNow QR / eWallet</label>
+        <label class="payment-option"><input type="radio" name="payment" value="Online Banking (FPX)" /> Online Banking (FPX)</label>
+        <label class="payment-option"><input type="radio" name="payment" value="Cash on Delivery / Pickup" /> Cash on Delivery / Pickup</label>
+      </div>
+
+      <div class="info-card">
+        <h3 style="margin-bottom:0.75rem;">Delivery Update</h3>
+        <div class="tracker">
+          <div class="step done">1. Confirmed</div>
+          <div class="step">2. Packing</div>
+          <div class="step">3. Out for Delivery</div>
+          <div class="step">4. Delivered</div>
+        </div>
+        <div class="summary-row summary-total"><span>Total Due</span><span id="checkout-total">RM 0.00</span></div>
+        <button class="btn btn-block" id="submit-btn" style="margin-top:1rem;" onclick="confirmOrder()">Confirm & Place Order</button>
+        <p id="order-status" style="font-size:0.88rem;color:var(--muted);margin-top:0.75rem;"></p>
+      </div>
+    </div>
+  </main>
+
+  <script src="store.js"></script>
+  <script>
+    const orderId = `#ORD-${Math.floor(100000 + Math.random() * 900000)}`;
+    document.getElementById("order-id").textContent = orderId;
+
+    const { total } = getTotals();
+    document.getElementById("checkout-total").textContent = `RM ${total.toFixed(2)}`;
+
+    const saved = getCustomer();
+    if (saved.name) document.getElementById("cust-name").value = saved.name;
+    if (saved.phone) document.getElementById("cust-phone").value = saved.phone;
+    if (saved.address) document.getElementById("cust-address").value = saved.address;
+
+    async function confirmOrder() {
+      const cart = getCart();
+      if (!cart.length) {
+        alert("Your cart is empty.");
+        return;
+      }
+
+      const name = document.getElementById("cust-name").value.trim() || "Customer";
+      const phone = document.getElementById("cust-phone").value.trim() || "-";
+      const address = document.getElementById("cust-address").value.trim() || "-";
+      const payment = document.querySelector('input[name="payment"]:checked').value;
+
+      saveCustomer({ name, phone, address });
+
+      const statusEl = document.getElementById("order-status");
+      const btn = document.getElementById("submit-btn");
+      btn.disabled = true;
+      btn.textContent = "Placing order...";
+
+      try {
+        const res = await fetch("/api/order", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ orderId, items: cart, total, payment, name, phone, address })
+        });
+        const data = await res.json();
+        statusEl.textContent = data.ok
+          ? "Order emailed to seller! Opening WhatsApp backup..."
+          : "Email failed — opening WhatsApp to confirm your order.";
+      } catch {
+        statusEl.textContent = "Server unreachable — opening WhatsApp backup.";
+      } finally {
+        const itemsText = cart.map((i) => `• ${i.name} x${i.qty} (RM ${(i.price * i.qty).toFixed(2)})`).join("\n");
+        const msg = `Order ${orderId}\n${itemsText}\nTotal: RM ${total.toFixed(2)}\nPayment: ${payment}\nName: ${name}\nPhone: ${phone}\nAddress: ${address}`;
+        window.open(`https://wa.me/${WHATSAPP_NUMBER}?text=${encodeURIComponent(msg)}`, "_blank");
+        btn.disabled = false;
+        btn.textContent = "Confirm & Place Order";
+      }
+    }
+  </script>
+</body>
+</html>

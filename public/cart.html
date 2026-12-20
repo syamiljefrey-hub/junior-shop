@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Junior's Shop — Cart</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <nav>
+    <a class="brand" href="index.html">Junior's Shop</a>
+    <div class="nav-links">
+      <a href="index.html">Home</a>
+      <a href="products.html">Product</a>
+      <a class="cart-link" href="cart.html">🛒 <span class="badge" id="cart-badge">0</span></a>
+    </div>
+  </nav>
+
+  <main>
+    <h2 class="section-title">Your Cart</h2>
+    <div class="cart-layout">
+      <div id="cart-items"></div>
+
+      <div class="info-card">
+        <h3 style="margin-bottom:0.75rem;">Delivery Details</h3>
+        <input type="text" id="cart-name" placeholder="Full Name" required />
+        <input type="text" id="cart-phone" placeholder="Phone Number (e.g. 012-3456789)" required />
+        <textarea id="cart-address" rows="3" placeholder="Delivery Address or Campus Pickup Spot" required></textarea>
+
+        <h3 style="margin:1rem 0 0.75rem;">Order Summary</h3>
+        <div class="summary-row"><span>Subtotal</span><span id="subtotal">RM 0.00</span></div>
+        <div class="summary-row"><span>Delivery Fee</span><span id="delivery-fee">RM 0.00</span></div>
+        <div class="summary-row summary-total"><span>Total Price</span><span id="total-price">RM 0.00</span></div>
+        <button class="btn btn-block" style="margin-top:1rem;" onclick="proceedToCheckout()">Quick Checkout</button>
+      </div>
+    </div>
+  </main>
+
+  <script src="store.js"></script>
+  <script>
+    const saved = getCustomer();
+    if (saved.name) document.getElementById("cart-name").value = saved.name;
+    if (saved.phone) document.getElementById("cart-phone").value = saved.phone;
+    if (saved.address) document.getElementById("cart-address").value = saved.address;
+
+    function renderCart() {
+      const cart = getCart();
+      const container = document.getElementById("cart-items");
+      if (!cart.length) {
+        container.innerHTML = `<div class="info-card"><p style="color:var(--muted);">Cart is empty. <a href="products.html">Browse products</a>.</p></div>`;
+      } else {
+        container.innerHTML = cart.map((item) => `
+          <div class="cart-item">
+            <img src="${item.image}" alt="${item.name}" />
+            <div class="cart-info">
+              <div style="font-weight:700;">${item.name}</div>
+              <div style="font-size:0.9rem;color:var(--muted);">RM ${item.price.toFixed(2)} each</div>
+            </div>
+            <div class="qty-controls">
+              <button class="qty-btn" onclick="changeQty(${item.id}, -1)">-</button>
+              <strong>${item.qty}</strong>
+              <button class="qty-btn" onclick="changeQty(${item.id}, 1)">+</button>
+            </div>
+          </div>
+        `).join("");
+      }
+
+      const { subtotal, delivery, total } = getTotals(cart);
+      document.getElementById("subtotal").textContent = `RM ${subtotal.toFixed(2)}`;
+      document.getElementById("delivery-fee").textContent = `RM ${delivery.toFixed(2)}`;
+      document.getElementById("total-price").textContent = `RM ${total.toFixed(2)}`;
+    }
+
+    function changeQty(id, delta) {
+      updateQty(id, delta);
+      renderCart();
+    }
+
+    function proceedToCheckout() {
+      if (!getCart().length) {
+        alert("Your cart is empty.");
+        return;
+      }
+      const name = document.getElementById("cart-name").value.trim();
+      const phone = document.getElementById("cart-phone").value.trim();
+      const address = document.getElementById("cart-address").value.trim();
+
+      if (!name || !phone || !address) {
+        alert("Please fill in your name, phone number, and delivery address.");
+        return;
+      }
+
+      saveCustomer({ name, phone, address });
+      window.location.href = "checkout.html";
+    }
+
+    renderCart();
+  </script>
+</body>
+</html>
